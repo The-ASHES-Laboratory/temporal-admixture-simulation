@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+title: "temporal-admixture-simulation: a reproducible Wright-Fisher toolkit for temporally paired admixture-genomic design"
+message: "If you use this software, please cite using the metadata in this file."
+type: software
+authors:
+  - given-names: Carter
+    family-names: Clinton
+    name-particle: D.
+    affiliation: "Department of Biological Sciences, North Carolina State University"
+    orcid: "https://orcid.org/0000-0000-0000-0000"
+version: "1.0"
+date-released: "2026-05-27"
+doi: ""
+license: MIT
+repository-code: "https://github.com/The-ASHES-Laboratory/temporal-admixture-simulation"
+keywords:
+  - population genetics
+  - admixture
+  - ancient DNA
+  - simulation
+  - Wright-Fisher
+  - statistical power
+abstract: >
+  A small, reproducible numpy-based simulation toolkit for studying temporally
+  paired (T0/T1) study designs in admixed human populations. Computes statistical
+  power for allele-frequency change between ancient and contemporary cohorts,
+  simulates drift-versus-selection separability, and tracks ancestry-tract decay
+  across post-admixture generations. Designed as a transparent reference
+  implementation for teaching, design-stage exploration, and methods
+  proof-of-concept. Production analyses should use canonical tools (msprime,
+  SLiM, tracts, momi2 / dadi).

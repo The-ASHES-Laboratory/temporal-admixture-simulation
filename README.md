@@ -1,131 +1,156 @@
-# Preliminary Simulation Package
+# temporal-admixture-simulation
 
-**MIRA R35 application: A Temporal Genomic Framework for Characterizing Ancestry-Stratified Allelic Variation and Disease-Relevant Loci in Admixed Populations**
+A small, reproducible simulation toolkit for studying temporally paired (T₀/T₁) study designs in admixed human populations.
 
-PI: Carter D. Clinton, Ph.D. (ASHES Laboratory, NC State University)
-Last updated: 13 May 2026
+The toolkit answers three questions that arise whenever a researcher is considering pairing an ancient (T₀) cohort with a contemporary descendant (T₁) cohort:
 
----
+1. How much statistical power does the design have to detect a true allele-frequency shift between T₀ and T₁, as a function of sample sizes and sequencing coverage?
+2. How separable are neutral drift and positive selection in the observed Δp distribution at realistic effect sizes?
+3. How quickly do ancestry tracts decay across generations under recombination, and where does the design place me on that curve?
 
-## Purpose
-
-This package provides reproducible, self-contained simulations that validate the analytical foundations of the proposed Hillsborough Legacy Project (HLP) temporally paired ($T_0/T_1$) admixture-genomic design. It substitutes simulation-based preliminary results in the four areas where the application would otherwise depend on data not yet in hand (Hillsborough soil aDNA, descendant whole-genome sequencing).
-
-The package establishes that:
-
-1. The $T_0/T_1$ design is well-powered to detect biologically meaningful allele-frequency shifts at curated disease-relevant loci under realistic sample-size, coverage, and demographic assumptions.
-2. The distribution of observed allele-frequency change under positive selection is separable from the distribution expected under neutral drift, supporting the drift-vs-selection test described in §C.2(i) and §D.2.1 of the Research Strategy.
-3. Ancestry-tract decay across 16 generations follows the theoretical $1/g$ Morgan expectation, with empirical variance consistent with the haplotype-block decay estimator described in §C.2(ii) and §D.2.2.
-4. The simulation framework is transparent, reproducible, and contained in fewer than 600 lines of code.
-
-These results are **simulation-derived** and serve as methodological proof-of-concept. They do not substitute for the empirical $T_0/T_1$ data that the proposed work will generate. Production analyses in the awarded period will use **msprime** for coalescent simulation under the inferred demographic history and **SLiM** for forward-time cross-validation, as specified in the Research Strategy.
+The tools are deliberately simple. The core is roughly 600 lines of `numpy` Wright-Fisher and Poisson-recombination code. There is no compiled C dependency, no msprime requirement, and no hidden state. Everything is seeded and reproducible.
 
 ---
 
-## NIH and NIGMS Mission Alignment
-
-This work generates foundational knowledge about how admixture, recombination, drift, and selection jointly shape the genetic architecture of complex traits in admixed populations, the kind of fundamental population-genetic question that falls squarely within the NIGMS mission. The simulation package does not propose a clinical trial, does not propose disease-specific research, and does not propose changes to standard of care. It establishes the analytical capacity to characterize evolutionary dynamics of disease-relevant variation, which is the basic-science capacity that NIGMS-funded programs are designed to build.
-
----
-
-## Repository layout
+## What's inside
 
 ```
 temporal-admixture-simulation/
-  README.md                              <- this file
-  LICENSE
-  .gitignore
   scripts/
-    01_simulate_admixture.py             <- Wright-Fisher T0/T1 simulation
-    02_power_analysis.py                 <- analytical power grid
-    03_haplotype_decay.py                <- ancestry-tract decay simulation
-    04_generate_figure.py                <- four-panel preliminary figure
+    01_simulate_admixture.py        # Wright-Fisher allele-frequency simulation
+    02_power_analysis.py            # analytical power grid (FST-style)
+    03_haplotype_decay.py           # ancestry-tract decay via Poisson recombination
+    04_generate_figure.py           # four-panel summary figure
+    06_build_variant_panel.py       # optional: build a curated variant panel CSV
+  data/                             # CSV outputs from the scripts
+  figures/                          # PNG + PDF figure outputs
 ```
-
-Running the pipeline below generates the intermediate CSVs (`T0_T1_simulated_frequencies.csv`, `power_grid.csv`, `haplotype_decay.csv`) and the final four-panel figure (`preliminary_data_figure.png`, `.pdf`) locally; these outputs are not tracked in the repository.
 
 ---
 
-## Reproducing the figure
+## Quick start
 
 Requirements: Python 3.10+, numpy, pandas, scipy, matplotlib.
 
 ```bash
 git clone https://github.com/The-ASHES-Laboratory/temporal-admixture-simulation.git
 cd temporal-admixture-simulation
+pip install -r requirements.txt
+
 python3 scripts/01_simulate_admixture.py
 python3 scripts/02_power_analysis.py --alpha 1e-3
 python3 scripts/03_haplotype_decay.py
 python3 scripts/04_generate_figure.py
 ```
 
-All scripts are seeded; outputs are deterministic.
+All scripts are seeded. Re-running from a clean checkout reproduces the figure byte-for-byte on the same numpy version.
 
 ---
 
-## Simulation parameters and rationale
+## What each script does
 
-| Parameter | Value | Source / rationale |
-|---|---|---|
-| Effective population size $N_e$ | 8,000 | Standard prior for African-descended founder populations in the Americas (Gravel et al. 2011; Tishkoff et al. 2009). |
-| Generations post-admixture | 16 | Mid-18th-century admixture pulse to present, generation time 25 y. |
-| African ancestry proportion $\alpha$ | 0.80 | Reflects the elevated African ancestry expected for a rural Piedmont lineage with limited 20th-century out-migration; sensitivity to $\alpha \in [0.65, 0.90]$ is preserved by drift dominance for sub-pulse contributions. |
-| $T_0$ sample size | 10-100 (grid) | Brackets the plausible yield of usable endogenous-coverage burials at the Hillsborough site, anchored to NYABG yield rates (Clinton & Jackson 2025). |
-| $T_0$ coverage | 0.5-8x (grid) | Bracketing range typical of burial-soil aDNA recovery. |
-| $T_1$ sample size | 63 | Enrolled descendant cohort. |
-| $T_1$ coverage | 11x | NovaSeq X Plus, 3 lanes, target mean autosomal coverage. |
-| Selection coefficient $s$ (selected loci) | Uniform[0.01, 0.05] | Realistic positive-selection range for human cardiometabolic and immune variants in recent timescales. |
-| Significance threshold $\alpha$ | $10^{-3}$ | FDR-adjusted per-test threshold for ~500 curated GWAS Catalog + ClinVar P/LP + PharmGKB Tier-1 loci at $q < 0.05$. |
+### `01_simulate_admixture.py` — allele-frequency simulation
+
+Simulates an admixture pulse between two source populations (default: AFR + EUR proportions α and 1−α) followed by `--generations` of Wright-Fisher drift in a population of effective size `--Ne`, with optional additive selection at a configurable subset of loci. The script samples both the ancient (T₀) and modern (T₁) cohorts with realistic genotype-calling error as a function of per-individual coverage.
+
+Outputs `data/T0_T1_simulated_frequencies.csv` (one row per simulated locus).
+
+Useful flags:
+```
+--n-loci-neutral 4000        # number of neutral loci
+--n-loci-selected 200        # number of loci under selection
+--generations 10             # T0->T1 interval in generations
+--Ne 8000                    # effective population size
+--alpha 0.80                 # ancestry proportion of source A
+--n-T0 50                    # ancient sample size
+--n-T1 63                    # modern sample size
+--coverage-T0 2.0            # ancient mean per-site coverage
+--coverage-T1 11.0           # modern mean per-site coverage
+```
+
+### `02_power_analysis.py` — analytical power grid
+
+Computes statistical power to detect a true allele-frequency shift Δp between T₀ and T₁ across a grid of (T₀ sample size, T₀ coverage, Δp), at a user-specified significance threshold. The test combines Wright-Fisher drift variance, T₀ and T₁ sampling variance, and a low-coverage genotype-error term.
+
+Outputs `data/power_grid.csv` (one row per grid combination).
+
+Useful flags:
+```
+--alpha 1e-3                 # per-test significance (FDR-style for ~500 loci)
+--generations 10
+--Ne 8000
+--p-mean 0.30                # reference allele frequency for variance
+--n-T1 63 --coverage-T1 11
+```
+
+### `03_haplotype_decay.py` — ancestry-tract decay
+
+Simulates how ancestry tracts fragment under random recombination across post-admixture generations. Each generation, the chromosome is broken at a Poisson rate of one crossover per Morgan, and tract lengths are tracked across replicate chromosomes.
+
+Outputs `data/haplotype_decay.csv`. Empirical mean tract length closely tracks the theoretical 1/g Morgan expectation across generations.
+
+Useful flags:
+```
+--generations 20             # number of generations to track
+--chrom-length-M 1.0         # chromosome length in Morgans
+--reps 400                   # replicate chromosomes
+```
+
+### `04_generate_figure.py` — four-panel summary
+
+Reads the three CSVs and produces a four-panel figure:
+
+- Panel A: T₀ / T₁ study-design schematic
+- Panel B: Power curves as a function of T₀ sample size, parameterized by Δp
+- Panel C: Distribution of observed Δp under neutral drift versus positive selection
+- Panel D: Ancestry-tract length decay across generations, simulated mean against the 1/g expectation
+
+Outputs `figures/preliminary_data_figure.png` (300 dpi) and `.pdf` (vector).
+
+### `06_build_variant_panel.py` — optional variant-panel scaffold
+
+Builds a CSV scaffold for a curated variant panel covering GWAS Catalog hits, ClinVar pathogenic / likely-pathogenic variants, and PharmGKB Tier-1 variants. Output is ready to upload to Google Sheets as a public panel reference.
 
 ---
 
-## Key results (see figure)
+## Customizing for your design
 
-**Panel A.** Study design schematic. Single admixture pulse approximately 16 generations before the present; $T_0$ from burial-soil aDNA, $T_1$ from saliva-derived whole-genome sequencing of enrolled descendants.
+Every script takes its parameters from the command line, so the workflow is the same regardless of the population pair you are studying:
 
-**Panel B.** Power as a function of $T_0$ sample size at fixed $T_0$ coverage = 2x, $T_1 = 63$ at 11x. At $\alpha = 10^{-3}$ (FDR-adjusted for ~500 curated loci):
-- For true $\Delta p = 0.20$: 38% power at $n_{T_0} = 50$; 60% at $n_{T_0} = 100$.
-- For true $\Delta p = 0.25$: 66% power at $n_{T_0} = 50$; 91% at $n_{T_0} = 100$.
-- For true $\Delta p = 0.30$: 88% power at $n_{T_0} = 50$; 98% at $n_{T_0} = 100$.
+```bash
+# Example: 12-generation T0/T1 design with 30 ancient samples at 1x coverage
+python3 scripts/01_simulate_admixture.py --generations 12 --n-T0 30 --coverage-T0 1.0
+python3 scripts/02_power_analysis.py --generations 12 --n-T0 30 --coverage-T0 1.0 --alpha 1e-3
+python3 scripts/03_haplotype_decay.py --generations 12
+python3 scripts/04_generate_figure.py
+```
 
-The program is well-powered for moderate-to-large frequency shifts of the magnitude characteristic of admixture-driven and post-admixture-selection signals at disease-relevant loci.
-
-**Panel C.** The simulated distribution of observed $\Delta p = \hat{p}_{T_1} - \hat{p}_{T_0}$ under neutral drift (n = 4,000 loci) is sharply concentrated near zero (sd ≈ 0.094), while the corresponding distribution under positive selection ($s \in [0.01, 0.05]$, n = 200) is shifted to positive values (mean $\Delta p \approx 0.10$). The two distributions are statistically separable, supporting the drift-vs-selection classification framework in §D.2.1.
-
-**Panel D.** Mean ancestry-tract length decays from 100 cM at admixture to approximately 6 cM after 16 generations and approximately 5 cM after 20 generations, closely tracking the theoretical $1/g$ Morgan expectation, with empirical 95th-percentile bands consistent with Poisson recombination dynamics. This validates the haplotype-block decay estimator that will be applied at disease-relevant loci in Aim 2 of the proposed work.
-
----
-
-## What this preliminary work does and does not establish
-
-**This package establishes:**
-- The analytical framework is mathematically sound and produces the expected statistical signatures under a realistic demographic model.
-- Statistical power for the proposed sample sizes is sufficient to detect biologically meaningful allele-frequency shifts at curated disease-relevant loci.
-- The drift-vs-selection test has separable null and alternative distributions under realistic effect sizes.
-- The haplotype-block decay estimator recovers the theoretical expectation, providing a reference against which the empirical $T_0/T_1$ data can be benchmarked.
-
-**This package does not establish:**
-- Empirical yield of endogenous-human DNA from Hillsborough burial soils. This will be determined when soil aDNA processing begins following installation and qualification of the ASHES Laboratory aDNA platform (delivered May 2026; first extractions expected by mid-June 2026; first sequencing results expected by late August 2026).
-- Empirical descendant whole-genome data. Saliva collection is complete for all 63 enrolled participants; libraries have been prepared and are queued for sequencing at Admera Health on NovaSeq X Plus.
-- Validation against the actual Hillsborough demographic and recombination landscape. Production analyses will jointly infer the demographic model using momi2 / dadi from the observed data, rather than assuming it.
+For sensitivity analysis, sweep `--generations` or `--alpha` across a range and re-render the figure.
 
 ---
 
-## Production analytical stack
+## Limitations and where production tooling belongs
 
-The full analytical pipeline that will be applied to the empirical $T_0/T_1$ data is described in §C.2, §D.2, and §D.3 of the Research Strategy. The package here is a transparent, simplified reference implementation suitable for substituting in place of empirical preliminary data at the application stage.
+This toolkit is a transparent reference implementation, not a production population-genetics package. For real inference on real data:
 
-| Pipeline component | Production tool | Reference implementation here |
-|---|---|---|
-| Coalescent simulation under inferred demography | msprime 1.x | numpy Wright-Fisher (this package) |
-| Forward-time selection simulation | SLiM 4 | numpy WF with additive selection |
-| Local ancestry inference | RFMix2 + Flare (cross-panel concordance) | not implemented (uses true ancestry labels) |
-| Demographic inference | momi2, dadi | parameters fixed at biologically plausible priors |
-| Ancestry-tract decay analysis | tracts (Gravel 2012), SLiM forward simulation | Poisson recombination on a 1 M chromosome |
-| Cross-ancestry colocalization | coloc, hyprcoloc (PI's PLOS ONE pipeline) | not part of this package |
+- Replace the Wright-Fisher trajectory in `01_simulate_admixture.py` with an `msprime` coalescent simulation under a jointly inferred demographic model (e.g., from `momi2` or `dadi`).
+- Replace the analytical power calculation with empirical permutation testing on the actual T₀ / T₁ allele-frequency data.
+- Replace the Poisson-recombination ancestry-tract simulation with `tracts` (Gravel 2012) or with `SLiM` forward-time simulation under the inferred demographic history.
+
+The numpy reference here is intended for teaching, design-stage exploration, and methods proof-of-concept. Production analyses should use the canonical tools.
+
+---
+
+## Citation
+
+If you use this toolkit, please cite:
+
+> Clinton, C. D. (2026). temporal-admixture-simulation: a reproducible Wright-Fisher toolkit for temporally paired admixture-genomic design. https://github.com/The-ASHES-Laboratory/temporal-admixture-simulation
+
+See `CITATION.cff` for machine-readable citation metadata.
 
 ---
 
 ## License
 
-MIT. See `LICENSE`. Maintained at github.com/The-ASHES-Laboratory/temporal-admixture-simulation.
+MIT. See `LICENSE`.
