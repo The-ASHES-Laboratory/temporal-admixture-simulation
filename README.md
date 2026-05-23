@@ -111,6 +111,8 @@ Outputs `figures/preliminary_data_figure.png` (300 dpi) and `.pdf` (vector).
 
 Builds a CSV scaffold for a curated variant panel covering GWAS Catalog hits, ClinVar pathogenic / likely-pathogenic variants, and PharmGKB Tier-1 variants. Output is ready to upload to Google Sheets as a public panel reference.
 
+The committed 138-variant seed panel lives at [`data/curated_variant_panel.csv`](data/curated_variant_panel.csv); see [`data/README.md`](data/README.md) for the schema and provenance.
+
 ---
 
 ## Customizing for your design
