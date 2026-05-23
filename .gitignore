@@ -1,5 +1,7 @@
-# Data files
-data/
+# Data files (pipeline outputs)
+data/*
+!data/README.md
+!data/curated_variant_panel.csv
 *.biom
 *.qza
 *.qzv
@@ -12,6 +14,7 @@ results/
 figures/
 *.tsv
 *.csv
+!data/curated_variant_panel.csv
 
 # Python
 __pycache__/
