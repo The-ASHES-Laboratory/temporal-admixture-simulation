@@ -147,7 +147,7 @@ The numpy reference here is intended for teaching, design-stage exploration, and
 
 If you use this toolkit, please cite:
 
-> Clinton, C. D. (2026). temporal-admixture-simulation: a reproducible Wright-Fisher toolkit for temporally paired admixture-genomic design. https://github.com/The-ASHES-Laboratory/temporal-admixture-simulation
+> Carter K. Clinton (2026). temporal-admixture-simulation: a reproducible Wright-Fisher toolkit for temporally paired admixture-genomic design. https://github.com/The-ASHES-Laboratory/temporal-admixture-simulation
 
 See `CITATION.cff` for machine-readable citation metadata.
 

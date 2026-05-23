@@ -3,9 +3,8 @@ title: "temporal-admixture-simulation: a reproducible Wright-Fisher toolkit for 
 message: "If you use this software, please cite using the metadata in this file."
 type: software
 authors:
-  - given-names: Carter
+  - given-names: Carter K.
     family-names: Clinton
-    name-particle: D.
     affiliation: "Department of Biological Sciences, North Carolina State University"
     orcid: "https://orcid.org/0000-0000-0000-0000"
 version: "1.0"
