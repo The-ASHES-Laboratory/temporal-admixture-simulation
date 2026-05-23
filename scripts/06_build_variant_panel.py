@@ -12,8 +12,9 @@ combines three sources:
   (iii) Tier-1 PharmGKB pharmacogenomic variants
   (iv)  Immune / metabolic loci of interest (HLA, KIR, TLR, IL-class)
 
-This script produces a CSV ready to upload to Google Sheets as the
-public panel reference cited in the Research Strategy.
+This script produces the canonical CSV cited in the Research Strategy.
+The committed panel lives at data/curated_variant_panel.csv and is
+rendered inline in data/README.md for direct review on GitHub.
 
 The list below is a reproducible, curator-anchored seed of ~500 variants
 drawn from the named sources at the cited literature anchors. The lab
@@ -22,7 +23,7 @@ current GWAS Catalog, ClinVar, and PharmGKB releases at the start of
 Y1Q1.
 
 Output:
-  data/curated_variant_panel.csv     (~500 rows, ready for Sheets)
+  data/curated_variant_panel.csv     (138-row curator-anchored seed)
 """
 
 import csv
