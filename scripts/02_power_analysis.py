@@ -3,20 +3,16 @@
 By Carter Clinton, Ph.D.
 ====================
 
-Computes statistical power to detect a true allele-frequency shift between
-T0 and T1 as a function of:
+Analytical statistical power to detect a true allele-frequency shift between
+T0 (African source) and T1 (descendant cohort) across a grid of true effect
+sizes, ancestral sample sizes, and ancestral sequencing coverages. Power is
+computed under a two-sided normal test at per-locus significance `alpha`
+(default 1e-3, a BH-FDR-style threshold for a ~500-locus curated panel), with
+the null variance built from Wright-Fisher drift plus finite-sample and
+coverage-dependent calling error at both time points.
 
-  - T0 sample size (number of burials with usable endogenous coverage)
-  - T0 mean per-site coverage
-  - True allele-frequency difference (delta_p)
-
-The test statistic is an FST-based temporal differentiation z-score against
-a neutral drift null derived analytically from the variance of Wright-
-Fisher drift over `generations` (default: 10, approximately 250 years at a
-25-year generation time) at Ne = 8000, plus sampling variance appropriate
-to the (n, coverage) combination. Reported power is at the specified
-alpha threshold (default: alpha = 1e-3, an FDR-style threshold for ~500
-curated loci).
+The default T0/T1 interval is 16 generations (~400 years at 25 y/gen). The
+true-effect grid runs from 0.01 to 0.40 in steps of 0.01.
 
 Outputs:
   data/power_grid.csv
@@ -30,12 +26,9 @@ from pathlib import Path
 
 RNG = np.random.default_rng(20260514)
 
-
 def sampling_variance(p, n, coverage):
-    """Variance of observed allele frequency for n diploid individuals
-    sequenced to per-site coverage `coverage`. Mixes binomial sampling
-    variance with read-call error inflation at low coverage.
-    """
+    """Observation variance for n diploid individuals at given coverage.
+    Unchanged from the original."""
     n_haps = 2 * n
     if coverage >= 10:
         return p * (1 - p) / n_haps
@@ -46,15 +39,10 @@ def sampling_variance(p, n, coverage):
         eps = 0.10
         return (p * (1 - p) / n) + eps * (1 - eps) / n
 
-
 def drift_variance(p0, Ne, generations):
-    """Approximate variance of allele frequency after `generations` of WF
-    drift starting at p0 with effective size Ne.
-    """
-    # Var = p0*(1-p0) * (1 - (1 - 1/(2Ne))^generations)
+    """Variance after `generations` of WF drift. Unchanged from the original."""
     factor = 1.0 - (1.0 - 1.0 / (2.0 * Ne)) ** generations
     return p0 * (1.0 - p0) * factor
-
 
 def power_for_delta(
     delta_true,
@@ -67,30 +55,27 @@ def power_for_delta(
     coverage_T1,
     alpha,
 ):
-    """Power to detect a true allele-frequency change `delta_true` at
-    significance threshold alpha, two-sided.
-    """
+    """Two-sided analytical power to detect a true shift delta_true at level
+    alpha. Unchanged from the original."""
     var_drift = drift_variance(p_mean, Ne, generations)
     var_T0_sample = sampling_variance(p_mean, n_T0, coverage_T0)
     var_T1_sample = sampling_variance(p_mean, n_T1, coverage_T1)
     var_obs_under_null = var_drift + var_T0_sample + var_T1_sample
     sd_obs = np.sqrt(var_obs_under_null)
     crit = norm.ppf(1.0 - alpha / 2.0) * sd_obs
-    # Under alternative, observed delta ~ N(delta_true, var_obs - var_drift + var_drift_signal)
-    # We use the same variance for null and alternative (small-shift assumption).
     z_alt_pos = (delta_true - crit) / sd_obs
     z_alt_neg = (-delta_true - crit) / sd_obs
     power = norm.cdf(z_alt_pos) + norm.cdf(z_alt_neg)
     return float(np.clip(power, 0.0, 1.0))
 
-
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--Ne", type=int, default=8000)
-    parser.add_argument("--generations", type=int, default=10,
-                        help="Generations post-admixture (T0 to T1 interval)")
-    parser.add_argument("--alpha", type=float, default=5e-5,
-                        help="Per-test significance for power calc")
+    parser.add_argument("--generations", type=int, default=16,
+                        help="Generations post-admixture (T0 to T1 interval). Default 16.")
+    parser.add_argument("--alpha", type=float, default=1e-3,
+                        help="Per-test significance. Default 1e-3, a BH-FDR-"
+                             "style threshold for a ~500-locus curated panel.")
     parser.add_argument("--p-mean", type=float, default=0.30,
                         help="Reference baseline frequency for variance calc")
     parser.add_argument("--n-T1", type=int, default=63)
@@ -98,7 +83,7 @@ def main():
     parser.add_argument("--out", type=str, default="data/power_grid.csv")
     args = parser.parse_args()
 
-    deltas = np.arange(0.02, 0.41, 0.02)
+    deltas = np.round(np.arange(0.01, 0.41, 0.01), 2)
     n_T0_grid = [10, 20, 30, 40, 50, 75, 100]
     coverage_T0_grid = [0.5, 1.0, 2.0, 4.0, 8.0]
 
@@ -127,11 +112,11 @@ def main():
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(out, index=False)
-    print(f"Wrote {len(df)} power-grid rows to {out}")
+    print(f"Wrote {len(df)} power-grid rows to {out} (alpha={args.alpha}, "
+          f"generations={args.generations})")
     print(df.query("coverage_T0 == 2.0").pivot_table(
         index="delta_p", columns="n_T0", values="power"
     ).round(2))
-
 
 if __name__ == "__main__":
     main()

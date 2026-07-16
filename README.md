@@ -24,7 +24,15 @@ temporal-admixture-simulation/
     06_build_variant_panel.py       # optional: build a curated variant panel CSV
   data/                             # CSV outputs from the scripts
   figures/                          # PNG + PDF figure outputs
+  teaching/                         # annotated learning copies + companion guide
 ```
+
+The `scripts/` here are the maintained research pipeline. For a fully
+**annotated**, line-by-line teaching version with a companion guide, see
+[`teaching/`](teaching/) — start with `teaching/annotated/COMPANION_GUIDE.md`.
+The annotated copies reproduce the original first-release behavior for
+learning; `scripts/` additionally carries two modeling fixes and four
+consistency items (documented in the guide's §7/§7a).
 
 ---
 
